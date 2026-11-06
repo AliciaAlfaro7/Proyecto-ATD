@@ -1,0 +1,9 @@
+# Configuración local e índices de Visual Studio
+.vs/
+*.suo
+*.user
+
+# Entorno virtual y temporales de Python
+.venv/
+__pycache__/
+*.pyc
