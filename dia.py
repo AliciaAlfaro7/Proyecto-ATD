@@ -5,6 +5,8 @@ Created on Fri Nov 13 16:24:46 2026
 @author: somos
 """
 
+# %pip install selenium pandas
+
 import pandas as pd
 import re
 import time
