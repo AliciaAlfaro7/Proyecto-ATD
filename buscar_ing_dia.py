@@ -151,11 +151,10 @@ def buscar_ingrediente(ingrediente):
         # Crear tabla final
         df_productos = pd.DataFrame(productos)
 
-        # Mostrar resultados
-        try:
-            display(df_productos)
-        except NameError:
-            print(df_productos)
+        # Mostrar resultados en la consola de Spyder
+        print("\n--- RESULTADO ---")
+        print(df_productos.to_string(index=False))
+        print("-----------------\n")
 
         # Guardar CSV
         nombre_archivo = re.sub(
