@@ -117,7 +117,7 @@ try:
     ).reset_index(drop=True)
 
     # Mostrar únicamente la tabla
-    #display(df_productos)
+    # display(df_productos)
 
     # Guardar resultados
     df_productos.to_csv(
