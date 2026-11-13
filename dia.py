@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
 """
-Created on Fri Nov 13 15:57:44 2026
+Created on Fri Nov 13 16:01:56 2026
 
 @author: somos
 """
