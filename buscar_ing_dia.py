@@ -145,7 +145,7 @@ def buscar_ingredientes(lista_ingredientes):
                 nombre = driver.find_element(By.TAG_NAME, "h1").text.strip()
 
                 productos.append({
-                    "ingrediente_buscado": ingrediente, # Añadimos esta columna para saber qué buscamos
+                    "ingrediente_buscado": ingrediente,
                     "nombre": nombre,
                     "supermercado": "DIA",
                     "precio": precio_minimo,
@@ -162,14 +162,46 @@ def buscar_ingredientes(lista_ingredientes):
         df_productos = pd.DataFrame(productos)
 
         if not df_productos.empty:
-            # Mostrar resultados en la consola de Spyder
-            print("\n" + "="*50)
+            
+            # --- IMPRESIÓN FORMATEADA PARA CONSOLA SPYDER ---
+            print("\n" + "="*120)
             print("--- LISTA DE LA COMPRA FINAL ---")
-            print("="*50)
-            print(df_productos.to_string(index=False))
-            print("="*50 + "\n")
+            print("="*120)
+            
+            # Definir anchos fijos para cada columna
+            w_ing = 20
+            w_nom = 40
+            w_sup = 10
+            w_pre = 8
+            w_url = 35 # Truncaremos la URL para que no rompa la tabla en consola
+            
+            # Imprimir cabecera
+            cabecera = f"{'INGREDIENTE':<{w_ing}} | {'NOMBRE':<{w_nom}} | {'SUPER':<{w_sup}} | {'PRECIO':<{w_pre}} | {'URL'}"
+            print(cabecera)
+            print("-" * 120)
+            
+            # Imprimir cada fila formateada
+            for _, row in df_productos.iterrows():
+                # Truncar textos si son más largos que el ancho asignado
+                ing = str(row['ingrediente_buscado'])[:w_ing-1]
+                nom = str(row['nombre'])[:w_nom-1]
+                sup = str(row['supermercado'])[:w_sup-1]
+                pre = f"{row['precio']:.2f}€"
+                url = str(row['url'])
+                
+                # Si la URL es muy larga, la truncamos en la consola para que no salte de línea
+                if len(url) > w_url:
+                    url_print = url[:w_url-3] + "..."
+                else:
+                    url_print = url
+                    
+                linea = f"{ing:<{w_ing}} | {nom:<{w_nom}} | {sup:<{w_sup}} | {pre:<{w_pre}} | {url_print}"
+                print(linea)
+                
+            print("="*120 + "\n")
+            # --------------------------------------------------
 
-            # Guardar CSV conjunto
+            # Guardar CSV conjunto (el CSV sí guardará la URL completa y sin truncar)
             df_productos.to_csv(
                 "lista_compra_mas_barata_dia.csv",
                 index=False,
