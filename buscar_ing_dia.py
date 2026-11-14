@@ -145,7 +145,7 @@ def buscar_ingredientes(lista_ingredientes):
                 nombre = driver.find_element(By.TAG_NAME, "h1").text.strip()
 
                 productos.append({
-                    "ingrediente_buscado": ingrediente,
+                    "ingrediente_buscado": ingrediente, # Añadimos esta columna para saber qué buscamos
                     "nombre": nombre,
                     "supermercado": "DIA",
                     "precio": precio_minimo,
@@ -162,19 +162,12 @@ def buscar_ingredientes(lista_ingredientes):
         df_productos = pd.DataFrame(productos)
 
         if not df_productos.empty:
-            
-            # --- AJUSTE DE PANDAS PARA LA CONSOLA DE SPYDER ---
-            pd.set_option('display.max_columns', None)  # Muestra todas las columnas
-            pd.set_option('display.max_colwidth', None) # Evita que los textos largos (URLs) se acorten con "..."
-            pd.set_option('display.width', 2000)        # Fuerza un ancho gigante para que nunca salte a la línea de abajo
-            # --------------------------------------------------
-
             # Mostrar resultados en la consola de Spyder
-            print("\n" + "="*80)
+            print("\n" + "="*50)
             print("--- LISTA DE LA COMPRA FINAL ---")
-            print("="*80)
+            print("="*50)
             print(df_productos.to_string(index=False))
-            print("="*80 + "\n")
+            print("="*50 + "\n")
 
             # Guardar CSV conjunto
             df_productos.to_csv(
