@@ -5,95 +5,131 @@ from selenium.webdriver.support.ui import WebDriverWait
 from selenium.webdriver.support import expected_conditions as EC
 from selenium.webdriver.common.keys import Keys
 
+def limpiar_precio(precio_str):
+    try:
+        limpio = precio_str.replace("€", "").replace(" ", "").replace(",", ".").strip()
+        return float(limpio)
+    except:
+        return float('inf')
+
+def es_producto_valido(ingrediente, nombre_producto):
+    """
+    Filtra para que el producto tenga relación directa con el ingrediente 
+    y descarta procesados si buscas el producto base.
+    """
+    ing = ingrediente.lower()
+    nom = nombre_producto.lower()
+    
+    # Si buscas "tomate", evitamos salsas o fritos a menos que el usuario lo escriba
+    if ing == "tomate":
+        if "frito" in nom or "salsa" in nom or "zero" in nom:
+            return False
+            
+    # Comprobamos que al menos la palabra del ingrediente esté en el nombre del producto
+    if ing in nom:
+        return True
+        
+    return False
+
 def buscar_ing_mercadona(lista_ingredientes):
     resultados_totales = []
     
-    # 1. Configuramos el navegador
     driver = webdriver.Chrome()
     driver.maximize_window()
     wait = WebDriverWait(driver, 15)
     
     try:
-        print("Abriendo Mercadona y configurando código postal...")
         driver.get("https://tienda.mercadona.es")
         
-        # Aceptar cookies
+        # 1. Aceptar cookies
         wait.until(EC.element_to_be_clickable(
             (By.XPATH, "//button[contains(normalize-space(), 'Aceptar')]"))).click()
 
-        # Código postal (usamos vuestro código postal)
+        # 2. Código postal
         campo_cp = wait.until(EC.element_to_be_clickable(
             (By.CSS_SELECTOR, 'input[aria-label="Código postal"]')))
         campo_cp.click()
         campo_cp.send_keys("46005")
 
-        # Entrar
+        # 3. Entrar
         wait.until(EC.element_to_be_clickable(
             (By.XPATH, "//button[contains(normalize-space(), 'Continuar')]"))).click()
         
-        time.sleep(2) # Breve pausa de seguridad
-        print("¡Configuración inicial lista!")
+        time.sleep(2) 
         
-    # 2. Bucle para buscar cada ingrediente de la lista
+        # 4. Bucle de búsqueda
         for ingrediente in lista_ingredientes:
-            print(f"Buscando en Mercadona: {ingrediente}...")
-            
-            # Volvemos a la home configurada para hacer la búsqueda limpia
             driver.get("https://tienda.mercadona.es/")
             
             try:
-                # Buscamos la barra de búsqueda superior
                 buscador = wait.until(EC.element_to_be_clickable(
                     (By.CSS_SELECTOR, 'input[type="search"], input[placeholder*="Buscar"]')))
                 
                 buscador.click()
                 buscador.clear()
                 buscador.send_keys(ingrediente)
-                buscador.send_keys(Keys.RETURN) # Pulsamos Enter
+                buscador.send_keys(Keys.RETURN)
                 
-                # Esperamos a que carguen los productos
                 wait.until(EC.presence_of_all_elements_located((By.CSS_SELECTOR, "div.product-cell")))
                 productos = driver.find_elements(By.CSS_SELECTOR, "div.product-cell")
                 
                 if productos:
-                    p = productos[0] # Cogemos el primer resultado
+                    mejor_producto = None
+                    min_precio = float('inf')
                     
-                    # Nombre
-                    nombres = p.find_elements(By.CSS_SELECTOR, 'h4[data-testid="product-cell-name"]')
-                    nombre = nombres[0].get_attribute("textContent").strip() if nombres else ""
+                    for p in productos:
+                        nombres = p.find_elements(By.CSS_SELECTOR, 'h4[data-testid="product-cell-name"]')
+                        nombre = nombres[0].get_attribute("textContent").strip() if nombres else ""
 
-                    # Precio
-                    precios = p.find_elements(By.CSS_SELECTOR, 'p[data-testid="product-price"]')
-                    precio = precios[0].get_attribute("textContent").strip() if precios else ""
+                        # Filtramos para que coincida bien (ej. tomate vs tomate frito)
+                        if not es_producto_valido(ingrediente, nombre):
+                            continue 
 
-                    # Link del producto
-                    link_elem = p.find_elements(By.CSS_SELECTOR, 'a')
-                    link = link_elem[0].get_attribute("href") if link_elem else "https://tienda.mercadona.es"
+                        precios = p.find_elements(By.CSS_SELECTOR, 'p[data-testid="product-price"]')
+                        precio_str = precios[0].get_attribute("textContent").strip() if precios else ""
+                        precio_num = limpiar_precio(precio_str)
 
-                    resultados_totales.append({
-                        "ingrediente_buscado": ingrediente,
-                        "supermercado": "Mercadona",
-                        "nombre_producto": nombre,
-                        "precio": precio,
-                        "link": link
-                    })
-                    print(f" -> Encontrado: {nombre} ({precio})")
+                        if precio_num < min_precio:
+                            min_precio = precio_num
+                            link_elem = p.find_elements(By.CSS_SELECTOR, 'a')
+                            link = link_elem[0].get_attribute("href") if link_elem else "https://tienda.mercadona.es"
+
+                            mejor_producto = {
+                                "nombre": nombre,
+                                "supermercado": "mercadona",
+                                "precio": precio_str,
+                                "link": link
+                            }
                     
-            except Exception as e:
-                print(f" -> No se han podido extraer resultados para '{ingrediente}'")
+                    if mejor_producto:
+                        resultados_totales.append(mejor_producto)
+                        
+            except Exception:
+                pass
                 
-    except Exception as e:
-        print(f"Hubo un error general: {e}")
+    except Exception:
+        pass
     finally:
         driver.quit()
         
     return resultados_totales
 
-# Prueba de la función con una lista de varios ingredientes
+# --- BLOQUE INTERACTIVO CON INPUT ---
 if __name__ == "__main__":
-    mis_ingredientes = ["leche", "huevos", "arroz"]
-    resultados = buscar_ing_mercadona(mis_ingredientes)
+    print("--- 🛒 ASISTENTE DE COMPRA COCNIAT (MERCADONA) ---")
     
-    print("\n--- RESUMEN FINAL ---")
-    for r in resultados:
-        print(f"Súper: {r['supermercado']} | Producto: {r['nombre_producto']} | Precio: {r['precio']} | Link: {r['link']}")
+    # El programa pide los ingredientes por pantalla
+    entrada_usuario = input("¿Qué ingredientes necesitas? (ej: tomate, leche, arroz): ")
+    
+    # Separamos por comas y limpiamos posibles espacios en blanco alrededor de las palabras
+    mis_ingredientes = [ing.strip() for ing in entrada_usuario.split(",") if ing.strip()]
+    
+    if mis_ingredientes:
+        print(f"\nBuscando los mejores precios para: {mis_ingredientes}...\n")
+        resultados = buscar_ing_mercadona(mis_ingredientes)
+        
+        print("\n--- RESULTADOS FINALES ---")
+        for r in resultados:
+            print(f"Ingrediente: {r['nombre']} | Súper: ({r['supermercado']}) | Precio: {r['precio']} -> Link: {r['link']}")
+    else:
+        print("No has introducido ningún ingrediente válido.")
