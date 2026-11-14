@@ -36,7 +36,7 @@ def buscar_ingredientes(lista_ingredientes):
 
         # 2. Bucle para buscar cada ingrediente de la lista
         for ingrediente in lista_ingredientes:
-            # Limpiamos espacios en blanco extra (por si el usuario pone "tomate, pollo")
+            # Limpiamos espacios en blanco extra
             ingrediente = ingrediente.strip()
             if not ingrediente:
                 continue
@@ -173,7 +173,7 @@ def buscar_ingredientes(lista_ingredientes):
             w_nom = 40
             w_sup = 10
             w_pre = 8
-            w_url = 35 # Truncaremos la URL para que no rompa la tabla en consola
+            w_url = 35 # Truncamos la URL en pantalla para mantener la tabla intacta
             
             # Imprimir cabecera
             cabecera = f"{'INGREDIENTE':<{w_ing}} | {'NOMBRE':<{w_nom}} | {'SUPER':<{w_sup}} | {'PRECIO':<{w_pre}} | {'URL'}"
@@ -182,14 +182,12 @@ def buscar_ingredientes(lista_ingredientes):
             
             # Imprimir cada fila formateada
             for _, row in df_productos.iterrows():
-                # Truncar textos si son más largos que el ancho asignado
                 ing = str(row['ingrediente_buscado'])[:w_ing-1]
                 nom = str(row['nombre'])[:w_nom-1]
                 sup = str(row['supermercado'])[:w_sup-1]
                 pre = f"{row['precio']:.2f}€"
                 url = str(row['url'])
                 
-                # Si la URL es muy larga, la truncamos en la consola para que no salte de línea
                 if len(url) > w_url:
                     url_print = url[:w_url-3] + "..."
                 else:
@@ -201,13 +199,6 @@ def buscar_ingredientes(lista_ingredientes):
             print("="*120 + "\n")
             # --------------------------------------------------
 
-            # Guardar CSV conjunto (el CSV sí guardará la URL completa y sin truncar)
-            df_productos.to_csv(
-                "lista_compra_mas_barata_dia.csv",
-                index=False,
-                encoding="utf-8-sig"
-            )
-            print("Archivo 'lista_compra_mas_barata_dia.csv' guardado con éxito.")
         else:
             print("\nNo se encontró ningún producto de la lista.")
 
