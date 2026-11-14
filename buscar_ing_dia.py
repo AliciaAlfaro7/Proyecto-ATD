@@ -13,159 +13,171 @@ from selenium.webdriver.common.by import By
 from selenium.webdriver.common.keys import Keys
 from selenium.webdriver.support.ui import WebDriverWait
 from selenium.webdriver.support import expected_conditions as EC
+from selenium.common.exceptions import TimeoutException
 
-def buscar_ingrediente(ingrediente):
+def buscar_ingredientes(lista_ingredientes):
 
+    # Abrimos el navegador UNA SOLA VEZ para todos los productos
     driver = webdriver.Chrome()
-    wait = WebDriverWait(driver, 20)
+    wait = WebDriverWait(driver, 15)
 
     productos = []
 
     try:
-        # Abrir DIA
+        # 1. Visita inicial para aceptar cookies
         driver.get("https://www.dia.es/")
         time.sleep(3)
 
-        # Aceptar cookies
         for boton in driver.find_elements(By.TAG_NAME, "button"):
             if "aceptar" in boton.text.lower():
                 boton.click()
                 time.sleep(2)
                 break
 
-        # Localizar buscador
-        buscador = None
-
-        for campo in driver.find_elements(By.TAG_NAME, "input"):
-            atributos = (
-                (campo.get_attribute("placeholder") or "") + " " +
-                (campo.get_attribute("aria-label") or "") + " " +
-                (campo.get_attribute("name") or "")
-            ).lower()
-
-            if "buscar" in atributos or "search" in atributos:
-                buscador = campo
-                break
-
-        if buscador is None:
-            raise Exception("No se ha encontrado el buscador de DIA.")
-
-        # Buscar ingrediente
-        buscador.clear()
-        buscador.send_keys(ingrediente)
-        buscador.send_keys(Keys.ENTER)
-
-        wait.until(EC.presence_of_element_located(
-            (By.CSS_SELECTOR, "div.search-product-card")
-        ))
-
-        time.sleep(2)
-
-        # Patrones para identificar productos y derivados
-        derivados = {
-            "tomate": [
-                r"^tomate\b",
-                r"^salsa de tomate\b",
-                r"^concentrado de tomate\b"
-            ],
-            "patata": [r"^patata\b", r"^patatas\b"],
-            "papa": [r"^papa\b", r"^papas\b"],
-            "arroz": [r"^arroz\b"],
-            "cebolla": [r"^cebolla\b", r"^cebollas\b"],
-            "pollo": [r"^pollo\b"],
-            "pimiento": [r"^pimiento\b", r"^pimientos\b"]
-        }
-
-        patrones = derivados.get(
-            ingrediente.lower(),
-            [r"^" + re.escape(ingrediente.lower()) + r"\b"]
-        )
-
-        patron = re.compile("|".join(patrones), re.I)
-
-        # Obtener tarjetas de resultados
-        tarjetas = driver.find_elements(
-            By.CSS_SELECTOR, "div.search-product-card"
-        )
-
-        url_mas_barato = None
-        precio_minimo = float('inf')
-
-        # 1. EVALUAR PRECIOS EN LA PÁGINA DE BÚSQUEDA
-        for tarjeta in tarjetas:
-            texto_tarjeta = tarjeta.text
-            lineas = texto_tarjeta.split("\n")
-            
-            if not lineas:
+        # 2. Bucle para buscar cada ingrediente de la lista
+        for ingrediente in lista_ingredientes:
+            # Limpiamos espacios en blanco extra (por si el usuario pone "tomate, pollo")
+            ingrediente = ingrediente.strip()
+            if not ingrediente:
                 continue
                 
-            nombre_tarjeta = lineas[0].strip()
+            print(f"\nBuscando: {ingrediente}...")
 
-            if patron.search(nombre_tarjeta):
-                precios_match = re.findall(r"(\d+[,.]\d{2})\s*€", texto_tarjeta)
+            # Volvemos a la página principal para resetear el buscador
+            driver.get("https://www.dia.es/")
+            time.sleep(2)
+
+            # Localizar buscador
+            buscador = None
+            for campo in driver.find_elements(By.TAG_NAME, "input"):
+                atributos = (
+                    (campo.get_attribute("placeholder") or "") + " " +
+                    (campo.get_attribute("aria-label") or "") + " " +
+                    (campo.get_attribute("name") or "")
+                ).lower()
+
+                if "buscar" in atributos or "search" in atributos:
+                    buscador = campo
+                    break
+
+            if buscador is None:
+                print(f"Error: No se encontró el buscador para {ingrediente}")
+                continue
+
+            # Realizar la búsqueda
+            buscador.clear()
+            buscador.send_keys(ingrediente)
+            buscador.send_keys(Keys.ENTER)
+
+            # Esperar a que carguen los resultados (si no hay, saltamos al siguiente)
+            try:
+                wait.until(EC.presence_of_element_located(
+                    (By.CSS_SELECTOR, "div.search-product-card")
+                ))
+            except TimeoutException:
+                print(f"  -> No se encontraron resultados para: {ingrediente}. Saltando...")
+                continue
+
+            time.sleep(2)
+
+            # Patrones para identificar productos y derivados
+            derivados = {
+                "tomate": [r"^tomate\b", r"^salsa de tomate\b", r"^concentrado de tomate\b"],
+                "patata": [r"^patata\b", r"^patatas\b"],
+                "papa": [r"^papa\b", r"^papas\b"],
+                "arroz": [r"^arroz\b"],
+                "cebolla": [r"^cebolla\b", r"^cebollas\b"],
+                "pollo": [r"^pollo\b"],
+                "pimiento": [r"^pimiento\b", r"^pimientos\b"]
+            }
+
+            patrones = derivados.get(
+                ingrediente.lower(),
+                [r"^" + re.escape(ingrediente.lower()) + r"\b"]
+            )
+            patron = re.compile("|".join(patrones), re.I)
+
+            # Obtener tarjetas de resultados
+            tarjetas = driver.find_elements(By.CSS_SELECTOR, "div.search-product-card")
+
+            url_mas_barato = None
+            precio_minimo = float('inf')
+
+            # Evaluar cuál es el más barato en la página de búsqueda
+            for tarjeta in tarjetas:
+                texto_tarjeta = tarjeta.text
+                lineas = texto_tarjeta.split("\n")
                 
-                if precios_match:
-                    precio_actual = float(precios_match[0].replace(",", "."))
+                if not lineas:
+                    continue
                     
-                    if precio_actual > 0 and precio_actual < precio_minimo:
-                        try:
-                            enlace = tarjeta.find_element(
-                                By.CSS_SELECTOR,
-                                "a.search-product-card__product-link"
-                            ).get_attribute("href")
-                            
-                            if enlace:
-                                precio_minimo = precio_actual
-                                url_mas_barato = enlace
-                        except Exception:
-                            continue
+                nombre_tarjeta = lineas[0].strip()
 
-        if not url_mas_barato:
-            print(f"No se encontraron productos válidos para: {ingrediente}")
-            return pd.DataFrame()
+                if patron.search(nombre_tarjeta):
+                    precios_match = re.findall(r"(\d+[,.]\d{2})\s*€", texto_tarjeta)
+                    
+                    if precios_match:
+                        precio_actual = float(precios_match[0].replace(",", "."))
+                        
+                        if precio_actual > 0 and precio_actual < precio_minimo:
+                            try:
+                                enlace = tarjeta.find_element(
+                                    By.CSS_SELECTOR,
+                                    "a.search-product-card__product-link"
+                                ).get_attribute("href")
+                                
+                                if enlace:
+                                    precio_minimo = precio_actual
+                                    url_mas_barato = enlace
+                            except Exception:
+                                continue
 
-        # 2. VISITAR ÚNICAMENTE LA URL DEL PRODUCTO MÁS BARATO
-        try:
-            driver.get(url_mas_barato)
+            if not url_mas_barato:
+                print(f"  -> No hubo coincidencias exactas válidas para: {ingrediente}")
+                continue
 
-            wait.until(EC.presence_of_element_located(
-                (By.TAG_NAME, "h1")
-            ))
+            # Visitar el producto más barato
+            try:
+                driver.get(url_mas_barato)
 
-            # Extraemos únicamente el nombre oficial del producto
-            nombre = driver.find_element(
-                By.TAG_NAME, "h1"
-            ).text.strip()
+                wait.until(EC.presence_of_element_located((By.TAG_NAME, "h1")))
 
-            # Guardamos solo las categorías solicitadas
-            productos.append({
-                "nombre": nombre,
-                "supermercado": "DIA",
-                "precio": precio_minimo,
-                "url": url_mas_barato
-            })
+                nombre = driver.find_element(By.TAG_NAME, "h1").text.strip()
 
-        except Exception as e:
-            print(f"Error al extraer los detalles del producto: {e}")
+                productos.append({
+                    "ingrediente_buscado": ingrediente, # Añadimos esta columna para saber qué buscamos
+                    "nombre": nombre,
+                    "supermercado": "DIA",
+                    "precio": precio_minimo,
+                    "url": url_mas_barato
+                })
+                print(f"  -> ¡Añadido! {nombre} por {precio_minimo}€")
 
-        # Crear tabla final
+            except Exception as e:
+                print(f"  -> Error al extraer detalles de {ingrediente}: {e}")
+
+        # --- FIN DEL BUCLE ---
+
+        # Crear tabla final con TODOS los productos encontrados
         df_productos = pd.DataFrame(productos)
 
-        # Mostrar resultados en la consola de Spyder
-        print("\n--- RESULTADO ---")
-        print(df_productos.to_string(index=False))
-        print("-----------------\n")
+        if not df_productos.empty:
+            # Mostrar resultados en la consola de Spyder
+            print("\n" + "="*50)
+            print("--- LISTA DE LA COMPRA FINAL ---")
+            print("="*50)
+            print(df_productos.to_string(index=False))
+            print("="*50 + "\n")
 
-        # Guardar CSV
-        nombre_archivo = re.sub(
-            r"[^a-zA-Z0-9_-]", "_", ingrediente
-        )
-
-        df_productos.to_csv(
-            f"producto_mas_barato_dia_{nombre_archivo}.csv",
-            index=False,
-            encoding="utf-8-sig"
-        )
+            # Guardar CSV conjunto
+            df_productos.to_csv(
+                "lista_compra_mas_barata_dia.csv",
+                index=False,
+                encoding="utf-8-sig"
+            )
+            print("Archivo 'lista_compra_mas_barata_dia.csv' guardado con éxito.")
+        else:
+            print("\nNo se encontró ningún producto de la lista.")
 
         return df_productos
 
@@ -173,7 +185,11 @@ def buscar_ingrediente(ingrediente):
         driver.quit()
 
 
-# Introducir ingrediente
-ingrediente = input("Introduce un ingrediente: ")
+# Pedir múltiples ingredientes separados por comas
+entrada_usuario = input("Introduce los ingredientes separados por coma (ej: tomate, cebolla, pollo): ")
 
-df_resultados = buscar_ingrediente(ingrediente)
+# Convertir el texto introducido en una lista de palabras
+lista_a_buscar = entrada_usuario.split(",")
+
+# Ejecutar el buscador con la lista entera
+df_resultados = buscar_ingredientes(lista_a_buscar)
