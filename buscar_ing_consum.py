@@ -183,7 +183,8 @@ def buscar_consum(ingredientes):
                         enlace = "Enlace directo no disponible"
 
                 opciones.append({
-                    "nombre del producto": nombre,
+                    "ingrediente_buscado": ingrediente,
+                    "nombre": nombre,
                     "supermercado": "Consum",
                     "precio": precio,
                     "link": enlace
@@ -197,7 +198,7 @@ def buscar_consum(ingredientes):
             resultados.append(barato)
 
             print(
-                f"Producto: {barato['nombre del producto']} | "
+                f"Producto: {barato['nombre']} | "
                 f"Supermercado: {barato['supermercado']} | "
                 f"Precio: {barato['precio']:.2f} € | "
                 f"Link: {barato['link']}"
@@ -208,6 +209,6 @@ def buscar_consum(ingredientes):
 
     return resultados
 
-
-ingredientes = input("Ingredientes separados por comas: ")
-resultados = buscar_consum(ingredientes)
+if __name__ == "__main__":
+    ingredientes = input("Ingredientes separados por comas: ")
+    resultados = buscar_consum(ingredientes)
