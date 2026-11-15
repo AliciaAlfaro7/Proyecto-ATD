@@ -1,11 +1,5 @@
 # -*- coding: utf-8 -*-
-"""
-Created on Fri Nov 13 18:46:31 2026
 
-@author: somos
-"""
-
-import pandas as pd
 import re
 import time
 from selenium import webdriver
@@ -15,7 +9,9 @@ from selenium.webdriver.support.ui import WebDriverWait
 from selenium.webdriver.support import expected_conditions as EC
 from selenium.common.exceptions import TimeoutException
 
-def buscar_ingredientes(lista_ingredientes):
+def buscar_dia(lista_ingredientes):
+    if isinstance(lista_ingredientes, str):
+        lista_ingredientes = lista_ingredientes.split(",")
 
     # Abrimos el navegador UNA SOLA VEZ para todos los productos
     driver = webdriver.Chrome()
@@ -149,7 +145,7 @@ def buscar_ingredientes(lista_ingredientes):
                     "nombre": nombre,
                     "supermercado": "DIA",
                     "precio": precio_minimo,
-                    "url": url_mas_barato
+                    "link": url_mas_barato
                 })
                 print(f"  -> ¡Añadido! {nombre} por {precio_minimo}€")
 
@@ -157,62 +153,17 @@ def buscar_ingredientes(lista_ingredientes):
                 print(f"  -> Error al extraer detalles de {ingrediente}: {e}")
 
         # --- FIN DEL BUCLE ---
-
-        # Crear tabla final con TODOS los productos encontrados
-        df_productos = pd.DataFrame(productos)
-
-        if not df_productos.empty:
-            
-            # --- IMPRESIÓN FORMATEADA PARA CONSOLA SPYDER ---
-            print("\n" + "="*120)
-            print("--- LISTA DE LA COMPRA FINAL ---")
-            print("="*120)
-            
-            # Definir anchos fijos para cada columna
-            w_ing = 20
-            w_nom = 40
-            w_sup = 10
-            w_pre = 8
-            w_url = 35 # Truncamos la URL en pantalla para mantener la tabla intacta
-            
-            # Imprimir cabecera
-            cabecera = f"{'INGREDIENTE':<{w_ing}} | {'NOMBRE':<{w_nom}} | {'SUPER':<{w_sup}} | {'PRECIO':<{w_pre}} | {'URL'}"
-            print(cabecera)
-            print("-" * 120)
-            
-            # Imprimir cada fila formateada
-            for _, row in df_productos.iterrows():
-                ing = str(row['ingrediente_buscado'])[:w_ing-1]
-                nom = str(row['nombre'])[:w_nom-1]
-                sup = str(row['supermercado'])[:w_sup-1]
-                pre = f"{row['precio']:.2f}€"
-                url = str(row['url'])
-                
-                if len(url) > w_url:
-                    url_print = url[:w_url-3] + "..."
-                else:
-                    url_print = url
-                    
-                linea = f"{ing:<{w_ing}} | {nom:<{w_nom}} | {sup:<{w_sup}} | {pre:<{w_pre}} | {url_print}"
-                print(linea)
-                
-            print("="*120 + "\n")
-            # --------------------------------------------------
-
-        else:
-            print("\nNo se encontró ningún producto de la lista.")
-
-        return df_productos
+        return productos
 
     finally:
         driver.quit()
 
 
-# Pedir múltiples ingredientes separados por comas
-entrada_usuario = input("Introduce los ingredientes separados por coma (ej: tomate, cebolla, pollo): ")
+if __name__ == "__main__":
+    entrada_usuario = input("Introduce los ingredientes separados por coma (ej: tomate, cebolla, pollo): ")
+    lista_a_buscar = entrada_usuario.split(",")
+    resultados = buscar_dia(lista_a_buscar)
 
-# Convertir el texto introducido en una lista de palabras
-lista_a_buscar = entrada_usuario.split(",")
-
-# Ejecutar el buscador con la lista entera
-df_resultados = buscar_ingredientes(lista_a_buscar)
+    print("\n--- LISTA DE LA COMPRA FINAL ---")
+    for r in resultados:
+        print(f"Ingrediente: {r['nombre']} | Súper: ({r['supermercado']}) | Precio: {r['precio']:.2f} € -> Link: {r['link']}")
