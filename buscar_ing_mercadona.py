@@ -32,6 +32,9 @@ def es_producto_valido(ingrediente, nombre_producto):
     return False
 
 def buscar_ing_mercadona(lista_ingredientes):
+    if isinstance(lista_ingredientes, str):
+        lista_ingredientes = lista_ingredientes.split(",")
+
     resultados_totales = []
     
     driver = webdriver.Chrome()
@@ -59,6 +62,9 @@ def buscar_ing_mercadona(lista_ingredientes):
         
         # 4. Bucle de búsqueda
         for ingrediente in lista_ingredientes:
+            ingrediente = ingrediente.strip()
+            if not ingrediente:
+                continue
             driver.get("https://tienda.mercadona.es/")
             
             try:
@@ -95,9 +101,10 @@ def buscar_ing_mercadona(lista_ingredientes):
                             link = link_elem[0].get_attribute("href") if link_elem else "https://tienda.mercadona.es"
 
                             mejor_producto = {
+                                "ingrediente_buscado": ingrediente,
                                 "nombre": nombre,
-                                "supermercado": "mercadona",
-                                "precio": precio_str,
+                                "supermercado": "Mercadona",
+                                "precio": precio_num,
                                 "link": link
                             }
                     
@@ -116,7 +123,7 @@ def buscar_ing_mercadona(lista_ingredientes):
 
 # --- BLOQUE INTERACTIVO CON INPUT ---
 if __name__ == "__main__":
-    print("--- 🛒 ASISTENTE DE COMPRA COCNIAT (MERCADONA) ---")
+    print("--- ASISTENTE DE COMPRA COCNIAT (MERCADONA) ---")
     
     # El programa pide los ingredientes por pantalla
     entrada_usuario = input("¿Qué ingredientes necesitas? (ej: tomate, leche, arroz): ")
@@ -130,6 +137,6 @@ if __name__ == "__main__":
         
         print("\n--- RESULTADOS FINALES ---")
         for r in resultados:
-            print(f"Ingrediente: {r['nombre']} | Súper: ({r['supermercado']}) | Precio: {r['precio']} -> Link: {r['link']}")
+            print(f"Ingrediente: {r['nombre']} | Súper: ({r['supermercado']}) | Precio: {r['precio']:.2f} € -> Link: {r['link']}")
     else:
         print("No has introducido ningún ingrediente válido.")
