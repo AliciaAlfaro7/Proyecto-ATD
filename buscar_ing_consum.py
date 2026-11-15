@@ -31,6 +31,7 @@ def buscar_consum(ingredientes):
         ingredientes = ingredientes.split(",")
 
     driver = webdriver.Chrome()
+    driver.maximize_window()
     espera = WebDriverWait(driver, 15)
     api = "https://tienda.consum.es/api/rest/V1.0/catalog/product"
     resultados = []
@@ -59,22 +60,24 @@ def buscar_consum(ingredientes):
             if not ingrediente:
                 continue
 
-            # Buscar el ingrediente en el buscador visible de Consum.
-            buscador = espera.until(lambda d: next(
-                (
-                    campo for campo in d.find_elements(By.TAG_NAME, "input")
-                    if campo.is_displayed()
-                    and "buscar" in (
-                        (campo.get_attribute("placeholder") or "")
-                        + " "
-                        + (campo.get_attribute("aria-label") or "")
-                    ).lower()
-                ),
-                False
-            ))
-
-            buscador.clear()
-            buscador.send_keys(ingrediente, Keys.ENTER)
+            # Intentar escribir en el buscador si está visible (opcional para la API)
+            try:
+                buscador = WebDriverWait(driver, 5).until(lambda d: next(
+                    (
+                        campo for campo in d.find_elements(By.TAG_NAME, "input")
+                        if campo.is_displayed()
+                        and "buscar" in (
+                            (campo.get_attribute("placeholder") or "")
+                            + " "
+                            + (campo.get_attribute("aria-label") or "")
+                        ).lower()
+                    ),
+                    False
+                ))
+                buscador.clear()
+                buscador.send_keys(ingrediente, Keys.ENTER)
+            except Exception:
+                pass
 
             # Descargar todas las páginas de resultados de ese ingrediente.
             productos = []
@@ -152,35 +155,23 @@ def buscar_consum(ingredientes):
                 if precio <= 0:
                     continue
 
-                # Enlace del producto; usa el enlace visible si coincide el nombre.
-                enlace = next(
-                    (
-                        a.get_attribute("href")
-                        for a in driver.find_elements(
-                            By.CSS_SELECTOR, "a[href*='/es/p/']"
-                        )
-                        if normalizar(nombre) == normalizar(a.text)
-                    ),
-                    None
+                # Construir el enlace directamente con los datos de la API.
+                slug = producto.get("slug") or info.get("slug")
+                codigo = (
+                    producto.get("code")
+                    or info.get("code")
+                    or producto.get("id")
                 )
+                if not slug:
+                    slug = "-".join(palabras)
 
-                if not enlace:
-                    slug = producto.get("slug") or info.get("slug")
-                    codigo = (
-                        producto.get("code")
-                        or info.get("code")
-                        or producto.get("id")
+                if codigo:
+                    enlace = (
+                        "https://tienda.consum.es/es/p/"
+                        f"{quote(slug)}/{quote(str(codigo))}"
                     )
-                    if not slug:
-                        slug = "-".join(palabras)
-
-                    if codigo:
-                        enlace = (
-                            "https://tienda.consum.es/es/p/"
-                            f"{quote(slug)}/{quote(str(codigo))}"
-                        )
-                    else:
-                        enlace = "Enlace directo no disponible"
+                else:
+                    enlace = "Enlace directo no disponible"
 
                 opciones.append({
                     "ingrediente_buscado": ingrediente,
@@ -208,6 +199,7 @@ def buscar_consum(ingredientes):
         driver.quit()
 
     return resultados
+
 
 if __name__ == "__main__":
     ingredientes = input("Ingredientes separados por comas: ")
