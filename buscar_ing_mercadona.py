@@ -12,11 +12,8 @@ def limpiar_precio(precio_str):
     except:
         return float('inf')
 
+#Comprueba que el ingrediente se encuentre en la web de recetas
 def es_producto_valido(ingrediente, nombre_producto):
-    """
-    Filtra para que el producto tenga relación directa con el ingrediente 
-    y descarta procesados si buscas el producto base.
-    """
     ing = ingrediente.lower()
     nom = nombre_producto.lower()
     

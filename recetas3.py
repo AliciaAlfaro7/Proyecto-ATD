@@ -144,10 +144,8 @@ def validar_ingrediente(driver, ingrediente_buscado: str) -> dict:
 
 
 # -------------------------RECETAS-------------------------
+# Explora las recetas con un ingrediente y extrae su lista de recetas.
 def obtener_recetas_de_ingrediente(driver, url_ingrediente: str) -> list:
-    """
-    Navega a la URL de un ingrediente validado y extrae su lista de recetas.
-    """
     wait = WebDriverWait(driver, 8)
     recetas = []
 
