@@ -1,4 +1,5 @@
 import os
+import re
 import unicodedata
 from selenium import webdriver
 from selenium.common.exceptions import (
@@ -179,14 +180,77 @@ def obtener_recetas_de_ingrediente(driver, url_ingrediente: str) -> list:
 
 
 # ------------------------LISTA DE LA COMPRA-------------------------
+EQUIVALENCIAS_SUPER = {
+    "huevo": "huevos",
+    "yema de huevo": "huevos",
+    "clara de huevo": "huevos",
+    "media crema": "nata",
+    "crema": "nata",
+    "queso tipo philadelphia": "queso crema",
+    "queso philadelphia": "queso crema",
+    "azucar en polvo": "azucar glas",
+    "cacao amargo": "cacao puro",
+    "extracto de vainilla": "aroma de vainilla",
+    "vainilla escencia": "aroma de vainilla",
+    "vainilla": "aroma de vainilla",
+    "levadura en polvo": "levadura",
+    "polvo para hornear": "levadura",
+    "hielo cubeteras": "hielo",
+    "canela rajita": "canela",
+    "miel blanca": "miel",
+}
+
+def limpiar_ingrediente_para_super(raw_nombre: str) -> str:
+    texto = raw_nombre.strip().lower()
+
+    # 1. Si hay alternativas con " o " (ej: "Brandy o coñac", "Miel blanca o prepare..."), quedarse con la primera
+    if " o " in texto:
+        texto = texto.split(" o ")[0].strip()
+
+    # 2. Quitar cantidades o envases colados al inicio (ej: "1 lata de media crema 0 5 crema")
+    texto = re.sub(
+        r"^\d+([.,]\d+)?\s*(lata|latas|taza|tazas|cucharada|cucharadas|gramos|gr|ml|l|de)\b\s*(de\s+)?",
+        "",
+        texto,
+    )
+    # Quitar números sueltos al final (ej: "0 5 crema")
+    texto = re.sub(r"\b\d+\s+\d+\s+.*$", "", texto).strip()
+
+    # 3. Quitar coletillas de preparación que confunden al buscador del súper
+    coletillas = [
+        r"\bpara fre[ií]r\b",
+        r"\breducid[oa]s a migajas\b",
+        r"\ben polvo\b",
+        r"\bpicad[oa]s?\b",
+        r"\brallad[oa]s?\b",
+        r"\bderretid[oa]s?\b",
+        r"\btrocead[oa]s?\b",
+        r"\bescencia\b",
+        r"\brajita\b",
+        r"\bcubeteras\b",
+    ]
+    for patron in coletillas:
+        texto = re.sub(patron, "", texto)
+
+    texto = re.sub(r"\s+", " ", texto).strip()
+
+    # 4. Aplicar equivalencias si coincide tras limpiar tildes
+    norm = normalizar_texto(texto)
+    if norm in EQUIVALENCIAS_SUPER:
+        return EQUIVALENCIAS_SUPER[norm]
+
+    return texto
+
 def generar_lista_compra(ingredientes_receta: list) -> list:
-    # Extraemos los nombres limpios de los ingredientes
+
     nombres_buscar = []
     for item in ingredientes_receta:
         if isinstance(item, dict):
-            nombre = item.get("ingrediente", "").strip()
+            raw = item.get("ingrediente", "").strip()
         else:
-            nombre = str(item).strip()
+            raw = str(item).strip()
+        
+        nombre = limpiar_ingrediente_para_super(raw)
         if nombre and nombre.lower() not in [n.lower() for n in nombres_buscar]:
             nombres_buscar.append(nombre)
 

@@ -136,6 +136,12 @@ def buscar_consum(ingredientes):
                 ):
                     continue
 
+                # Evitar errores con huevo
+                if terminos[0].rstrip("s") == "huevo" and any(
+                    w in palabras for w in ("chocolate", "sorpresa", "kinder", "hilado", "pascua")
+                ):
+                    continue
+
                 precios = producto.get("priceData", {}).get("prices", [])
                 dato_precio = next(
                     (p for p in precios if p.get("id") == "PRICE"),
