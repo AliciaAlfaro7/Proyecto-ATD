@@ -51,7 +51,6 @@ def buscar_consum(ingredientes):
                 }
                 return false;
             """))
-            print("Cookies aceptadas.")
         except TimeoutException:
             pass
 
@@ -59,6 +58,7 @@ def buscar_consum(ingredientes):
             ingrediente = ingrediente.strip()
             if not ingrediente:
                 continue
+            print(f"\nBuscando en Consum: {ingrediente}...")
 
             # Intentar escribir en el buscador si está visible (opcional para la API)
             try:
@@ -103,7 +103,7 @@ def buscar_consum(ingredientes):
                 try:
                     datos = json.loads(texto)
                 except (json.JSONDecodeError, TypeError):
-                    print(f"No pude leer los resultados de «{ingrediente}».")
+                    print(f"  -> No pude leer los resultados para: {ingrediente}")
                     break
 
                 pagina = datos.get("products", [])
@@ -188,18 +188,13 @@ def buscar_consum(ingredientes):
                 })
 
             if not opciones:
-                print(f"No encontré productos para «{ingrediente}».")
+                print(f"  -> No hubo coincidencias válidas para: {ingrediente}")
                 continue
 
             barato = min(opciones, key=lambda producto: producto["precio"])
             resultados.append(barato)
 
-            print(
-                f"Producto: {barato['nombre']} | "
-                f"Supermercado: {barato['supermercado']} | "
-                f"Precio: {barato['precio']:.2f} € | "
-                f"Link: {barato['link']}"
-            )
+            print(f"  -> ¡Añadido! {barato['nombre']} por {barato['precio']:.2f} €")
 
     finally:
         driver.quit()

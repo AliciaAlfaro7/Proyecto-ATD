@@ -197,6 +197,8 @@ EQUIVALENCIAS_SUPER = {
     "polvo para hornear": "levadura",
     "hielo cubeteras": "hielo",
     "canela rajita": "canela",
+    "azúcar morena":"azúcar moreno",
+    "gelatina en polvo":"laminas gelatina",
     "miel blanca": "miel",
 }
 
