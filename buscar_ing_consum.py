@@ -1,11 +1,3 @@
-#!/usr/bin/env python3
-# -*- coding: utf-8 -*-
-"""
-Created on Fri Nov 13 17:14:15 2026
-
-@author: Alicia
-"""
-
 # BUSCAR PRODUCTOS CONSUM POR INGREDINETES
 
 import json
