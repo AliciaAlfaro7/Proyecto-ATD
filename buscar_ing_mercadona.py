@@ -7,12 +7,14 @@ from selenium.webdriver.support.ui import WebDriverWait
 from selenium.webdriver.support import expected_conditions as EC
 from selenium.webdriver.common.keys import Keys
 
+
 def limpiar_precio(precio_str):
     try:
         limpio = precio_str.replace("€", "").replace(" ", "").replace(",", ".").strip()
         return float(limpio)
     except:
         return float('inf')
+
 
 def normalizar_merc(texto):
     texto = unicodedata.normalize("NFD", texto.strip().lower())
@@ -78,57 +80,70 @@ def buscar_ing_mercadona(lista_ingredientes):
             if not ingrediente:
                 continue
 
-            print(f"\nBuscando en Mercadona: {ingrediente}...")
-            driver.get("https://tienda.mercadona.es/")
+            # Preparar intentos: primero el texto completo y, si tiene espacios, solo la primera palabra
+            intentos = [ingrediente]
+            if " " in ingrediente:
+                primera_palabra = ingrediente.split(" ", 1)[0].strip()
+                if primera_palabra and primera_palabra.lower() != ingrediente.lower():
+                    intentos.append(primera_palabra)
 
-            try:
-                buscador = wait.until(EC.element_to_be_clickable(
-                    (By.CSS_SELECTOR, 'input[type="search"], input[placeholder*="Buscar"]')))
-
-                buscador.click()
-                buscador.clear()
-                buscador.send_keys(ingrediente)
-                buscador.send_keys(Keys.RETURN)
-
-                wait.until(EC.presence_of_all_elements_located((By.CSS_SELECTOR, "div.product-cell")))
-                time.sleep(1)
-                productos = driver.find_elements(By.CSS_SELECTOR, "div.product-cell")
-
-                mejor_producto = None
-                min_precio = float('inf')
-
-                for p in productos:
-                    nombres = p.find_elements(By.CSS_SELECTOR, 'h4[data-testid="product-cell-name"]')
-                    nombre = nombres[0].get_attribute("textContent").strip() if nombres else ""
-
-                    if not es_producto_valido(ingrediente, nombre):
-                        continue
-
-                    precios = p.find_elements(By.CSS_SELECTOR, 'p[data-testid="product-price"]')
-                    precio_str = precios[0].get_attribute("textContent").strip() if precios else ""
-                    precio_num = limpiar_precio(precio_str)
-
-                    if 0 < precio_num < min_precio:
-                        min_precio = precio_num
-                        link_elem = p.find_elements(By.CSS_SELECTOR, 'a')
-                        link = link_elem[0].get_attribute("href") if link_elem else "https://tienda.mercadona.es"
-
-                        mejor_producto = {
-                            "ingrediente_buscado": ingrediente,
-                            "nombre": nombre,
-                            "supermercado": "Mercadona",
-                            "precio": precio_num,
-                            "link": link
-                        }
-
-                if mejor_producto:
-                    resultados_totales.append(mejor_producto)
-                    print(f"  -> ¡Añadido! {mejor_producto['nombre']} por {mejor_producto['precio']:.2f} €")
+            for idx, consulta in enumerate(intentos):
+                if idx == 0:
+                    print(f"\nBuscando en Mercadona: {consulta}...")
                 else:
-                    print(f"  -> No hubo coincidencias válidas para: {ingrediente}")
+                    print(f"  -> Reintentando en Mercadona con la primera palabra: '{consulta}'...")
 
-            except Exception:
-                print(f"  -> No se encontraron resultados para: {ingrediente}")
+                driver.get("https://tienda.mercadona.es/")
+
+                try:
+                    buscador = wait.until(EC.element_to_be_clickable(
+                        (By.CSS_SELECTOR, 'input[type="search"], input[placeholder*="Buscar"]')))
+
+                    buscador.click()
+                    buscador.clear()
+                    buscador.send_keys(consulta)
+                    buscador.send_keys(Keys.RETURN)
+
+                    wait.until(EC.presence_of_all_elements_located((By.CSS_SELECTOR, "div.product-cell")))
+                    time.sleep(1)
+                    productos = driver.find_elements(By.CSS_SELECTOR, "div.product-cell")
+
+                    mejor_producto = None
+                    min_precio = float('inf')
+
+                    for p in productos:
+                        nombres = p.find_elements(By.CSS_SELECTOR, 'h4[data-testid="product-cell-name"]')
+                        nombre = nombres[0].get_attribute("textContent").strip() if nombres else ""
+
+                        if not es_producto_valido(consulta, nombre):
+                            continue
+
+                        precios = p.find_elements(By.CSS_SELECTOR, 'p[data-testid="product-price"]')
+                        precio_str = precios[0].get_attribute("textContent").strip() if precios else ""
+                        precio_num = limpiar_precio(precio_str)
+
+                        if 0 < precio_num < min_precio:
+                            min_precio = precio_num
+                            link_elem = p.find_elements(By.CSS_SELECTOR, 'a')
+                            link = link_elem[0].get_attribute("href") if link_elem else "https://tienda.mercadona.es"
+
+                            mejor_producto = {
+                                "ingrediente_buscado": ingrediente,
+                                "nombre": nombre,
+                                "supermercado": "Mercadona",
+                                "precio": precio_num,
+                                "link": link
+                            }
+
+                    if mejor_producto:
+                        resultados_totales.append(mejor_producto)
+                        print(f"  -> ¡Añadido! {mejor_producto['nombre']} por {mejor_producto['precio']:.2f} €")
+                        break
+                    else:
+                        print(f"  -> No hubo coincidencias válidas para: {consulta}")
+
+                except Exception:
+                    print(f"  -> No se encontraron resultados para: {consulta}")
 
     except Exception:
         pass
