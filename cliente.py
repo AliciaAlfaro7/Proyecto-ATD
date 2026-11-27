@@ -4,7 +4,7 @@ from socket import *
 # Activa el soporte de secuencias ANSI en terminales de Windows para limpiar pantalla
 os.system("")
 
-SERVER_HOST = "127.0.0.1"
+SERVER_HOST = "10.236.17.166"
 SERVER_PORT = 12000
 
 
@@ -29,11 +29,20 @@ def iniciar_cliente():
 
             mensaje_servidor = datos.decode("utf-8", errors="replace")
 
+            # Mensajes de estado (no requieren input del usuario)
+            if mensaje_servidor.startswith("INFO:"):
+                contenido = mensaje_servidor[5:]
+                linea_info, _, resto = contenido.partition("\n")
+                print(linea_info, flush=True)
+                if not resto:
+                    continue
+                mensaje_servidor = resto
+
             if mensaje_servidor.strip() == "SALIR":
                 print("\nDesconectado del servidor. ¡Hasta pronto!")
                 break
 
-            print(mensaje_servidor, end=" ")
+            print(mensaje_servidor, end=" ", flush=True)
 
             # Evita mandar un Enter vacío, ya que el servidor lo interpreta como desconexión
             entrada = ""
