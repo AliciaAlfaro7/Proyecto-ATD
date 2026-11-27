@@ -4,7 +4,7 @@ from socket import *
 # Activa el soporte de secuencias ANSI en terminales de Windows para limpiar pantalla
 os.system("")
 
-SERVER_HOST = "10.236.17.166"
+SERVER_HOST = "127.0.0.1"
 SERVER_PORT = 12000
 
 
