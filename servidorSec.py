@@ -1,9 +1,4 @@
-#Server1, funcionalidad basica
-#Hay que añadir:
-#Añadir eliminar ingrediente al menu.
-#Pasar todos los ingredientes a minusculas.
-#Limpiar la pantalla cada vez que sale el menu
-#...
+#Servidor secuencial
 #Se pide al iniciar un ingrediente principal, y se abre el menu.
 #Si no encuentra el ingrediente dice que no es válido y muestra algunos 
 #parecidos o pide otro.
