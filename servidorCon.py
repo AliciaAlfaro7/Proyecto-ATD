@@ -427,7 +427,6 @@ def atender_cliente_hilo(connectionSocket, addr):
 def obtener_ip_local() -> str:
     s = socket(AF_INET, SOCK_DGRAM)
     try:
-        # No envía datos; solo consulta qué interfaz usa el SO para salir a la red
         s.connect(("8.8.8.8", 80))
         return s.getsockname()[0]
     except Exception:

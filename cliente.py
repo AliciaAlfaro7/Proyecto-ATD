@@ -1,7 +1,7 @@
 import os
 from socket import *
 
-# Activa el soporte de secuencias ANSI en terminales de Windows para limpiar pantalla
+# En Windows para limpiar pantalla
 os.system("")
 
 SERVER_PORT = 12000
@@ -29,7 +29,6 @@ def iniciar_cliente():
 
             mensaje_servidor = datos.decode("utf-8", errors="replace")
 
-            # Mensajes de estado (no requieren input del usuario)
             if mensaje_servidor.startswith("INFO:"):
                 contenido = mensaje_servidor[5:]
                 linea_info, _, resto = contenido.partition("\n")
@@ -44,7 +43,6 @@ def iniciar_cliente():
 
             print(mensaje_servidor, end=" ", flush=True)
 
-            # Evita mandar un Enter vacío, ya que el servidor lo interpreta como desconexión
             entrada = ""
             while not entrada.strip():
                 entrada = input()
