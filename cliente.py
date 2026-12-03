@@ -4,18 +4,18 @@ from socket import *
 # Activa el soporte de secuencias ANSI en terminales de Windows para limpiar pantalla
 os.system("")
 
-SERVER_HOST = "127.0.0.1"
 SERVER_PORT = 12000
 
-
 def iniciar_cliente():
+    host_input = input("Introduce la IP del servidor (Enter para 127.0.0.1): ").strip()
+    server_host = host_input if host_input else "127.0.0.1"
     clientSocket = socket(AF_INET, SOCK_STREAM)
 
     try:
-        clientSocket.connect((SERVER_HOST, SERVER_PORT))
-    except ConnectionRefusedError:
+        clientSocket.connect((server_host, SERVER_PORT))
+    except (ConnectionRefusedError, TimeoutError, gaierror, OSError):
         print(
-            f"No se pudo conectar con el servidor en {SERVER_HOST}:{SERVER_PORT}. "
+            f"No se pudo conectar con el servidor en {server_host}:{SERVER_PORT}. "
             "Comprueba que el servidor esté ejecutándose."
         )
         return

@@ -424,13 +424,25 @@ def atender_cliente_hilo(connectionSocket, addr):
         connectionSocket.close()
         print(f"[-] Conexión cerrada con {addr}\n")
 
+def obtener_ip_local() -> str:
+    s = socket(AF_INET, SOCK_DGRAM)
+    try:
+        # No envía datos; solo consulta qué interfaz usa el SO para salir a la red
+        s.connect(("8.8.8.8", 80))
+        return s.getsockname()[0]
+    except Exception:
+        return "127.0.0.1"
+    finally:
+        s.close()
 
 def iniciar_servidor():
     serverSocket = socket(AF_INET, SOCK_STREAM)
     serverSocket.setsockopt(SOL_SOCKET, SO_REUSEADDR, 1)
     serverSocket.bind((HOST, PORT))
     serverSocket.listen(5)
-    print(f"Servidor concurrente listo y escuchando en el puerto {PORT}...")
+    ip_local = obtener_ip_local()
+    print(f"Servidor concurrente listo y escuchando en {ip_local}:{PORT}")
+    print(f"(Para pruebas en este mismo equipo también puedes usar 127.0.0.1)")
 
     try:
         while True:
